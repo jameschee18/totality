@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Totality</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #060708;
+      overflow: hidden;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      font-family: Georgia, "Times New Roman", serif;
+      color: #e7e1d4;
+    }
+
+    #stage {
+      position: relative;
+      width: min(100vw, calc(100vh * (16 / 9)));
+      aspect-ratio: 16 / 9;
+      background: #0b0c0e;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.8);
+    }
+
+    #game {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #mute {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 7px 10px 6px;
+      font: 10px/1 Georgia, "Times New Roman", serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(235, 228, 212, 0.62);
+      background: rgba(8, 9, 11, 0.5);
+      border: 1px solid rgba(222, 210, 180, 0.2);
+      border-radius: 2px;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    #mute:hover {
+      color: #f0eadb;
+      border-color: rgba(222, 210, 180, 0.45);
+    }
+
+    #mute[aria-pressed="true"] {
+      color: rgba(235, 228, 212, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="game" width="960" height="540" aria-label="Totality, a short narrative game"></canvas>
+    <button id="mute" type="button" aria-pressed="false">Sound on</button>
+  </main>
+
+  <noscript>This game needs JavaScript enabled.</noscript>
+
+  <script src="core/engine.js"></script>
+  <script src="core/input.js"></script>
+  <script src="core/audio.js"></script>
+  <script src="core/draw.js"></script>
+  <script src="core/ui.js"></script>
+  <script src="core/player.js"></script>
+  <script src="core/hud.js"></script>
+  <script src="core/atmos.js"></script>
+  <script src="data/dialogue.js"></script>
+  <script src="scenes/title.js"></script>
+  <script src="scenes/solis.js"></script>
+  <script src="scenes/solis-street.js"></script>
+  <script src="scenes/solis-tram.js"></script>
+  <script src="scenes/registry.js"></script>
+  <script src="scenes/eclipse.js"></script>
+  <script src="scenes/border.js"></script>
+  <script src="scenes/silos.js"></script>
+  <script src="scenes/count.js"></script>
+  <script src="scenes/ending.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
