@@ -68,7 +68,7 @@
       ctx.fillStyle = '#8b867c';
       ctx.font = 'italic 16px Georgia, "Times New Roman", serif';
       ctx.textAlign = 'center';
-      ctx.fillText('A story of the wall', cx, 312);
+      ctx.fillText('A story of the wall, on the day of the eclipse', cx, 312);
 
       var pulse = 0.4 + 0.35 * (0.5 + 0.5 * Math.sin(this.t * 2.1));
       ctx.globalAlpha = pulse;

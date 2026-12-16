@@ -868,7 +868,7 @@
       ctx.fillStyle = 'rgba(200, 190, 166, 0.55)';
       ctx.font = 'italic 14px Georgia, "Times New Roman", serif';
       ctx.textAlign = 'center';
-      ctx.fillText('A story of the wall', W / 2, 278);
+      ctx.fillText('A story of the wall, on the day of the eclipse', W / 2, 278);
 
       ctx.fillStyle = 'rgba(180, 170, 148, 0.34)';
       ctx.font = '10px Georgia, "Times New Roman", serif';

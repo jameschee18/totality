@@ -22,13 +22,15 @@ Then open <http://localhost:8000>.
 | --- | --- |
 | WASD / arrow keys | Walk |
 | A / D (ending) | Walk as the girl at the Wall |
-| E | Look / interact / advance text / initial the audit |
-| Space | Advance text; at the Count, rush him |
+| E | Look / interact / advance text / press the stamp |
+| Space | Advance text; press the stamp; at the Count, rush him |
 | Enter | Start / advance |
 | M | Mute / unmute |
-| Click | Initial the audit page; Play again on the end screen |
+| Click | Move the stamp to the pointer and press it; hold a side of the tram panel to brace; Play again on the end screen |
 
 The **Sound on / Sound off** button in the top-right corner also toggles audio. The tracker HUD pulses and chimes while John is confirmed; during the eclipse it fades out and does not return.
+
+Three moments ask for a hand rather than a keypress. In the **Registry**, you steer the stamp with WASD / arrows (or click) and press it inside the marked box on each page. On the **tram**, the car leans and you keep the marker in the gold zone with A / D or by holding click. Neither can block the story: a missed stamp is simply tried again, and the tram steadies itself after a few seconds.
 
 Below the sound button, a ruled **FROM THE WALL** scale always shows the current distance to the Wall: west of it in **W**, east of it in **E**, with the gold marker centred at zero. It stays visible even after John's tracker dot is gone, and it is omitted on the title and ending cards.
 

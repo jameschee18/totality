@@ -9,6 +9,7 @@
     clicked: false,
     clickX: 0,
     clickY: 0,
+    pointerDown: false,
 
     init: function (canvas) {
       var self = this;
@@ -30,6 +31,7 @@
 
       window.addEventListener('blur', function () {
         self.down = Object.create(null);
+        self.pointerDown = false;
       });
 
       canvas.addEventListener('pointerdown', function (e) {
@@ -37,7 +39,12 @@
         self.clickX = (e.clientX - rect.left) * (T.W / rect.width);
         self.clickY = (e.clientY - rect.top) * (T.H / rect.height);
         self.clicked = true;
+        self.pointerDown = true;
         if (T.audio) T.audio.ensure();
+      });
+
+      window.addEventListener('pointerup', function () {
+        self.pointerDown = false;
       });
     },
 

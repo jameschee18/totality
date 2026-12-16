@@ -1089,66 +1089,8 @@
       ctx.fill();
 
       // blades, folded across the chest
-      var blade = ctx.createLinearGradient(0, 290, 0, 470);
-      blade.addColorStop(0, '#e2e0d6');
-      blade.addColorStop(0.38, '#b6b4aa');
-      blade.addColorStop(0.72, '#777875');
-      blade.addColorStop(1, '#4c4e4c');
-
-      ctx.fillStyle = blade;
-      ctx.beginPath();
-      ctx.moveTo(-360, 446);
-      ctx.quadraticCurveTo(-196, 356, 188, 298);
-      ctx.lineTo(204, 322);
-      ctx.quadraticCurveTo(-126, 408, -330, 474);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(360, 446);
-      ctx.quadraticCurveTo(196, 356, -188, 298);
-      ctx.lineTo(-204, 322);
-      ctx.quadraticCurveTo(126, 408, 330, 474);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(248, 246, 238, 0.62)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-350, 444);
-      ctx.quadraticCurveTo(-190, 354, 190, 296);
-      ctx.moveTo(350, 444);
-      ctx.quadraticCurveTo(190, 354, -190, 296);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(56, 58, 56, 0.4)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(-320, 458);
-      ctx.quadraticCurveTo(-150, 382, 194, 314);
-      ctx.moveTo(320, 458);
-      ctx.quadraticCurveTo(150, 382, -194, 314);
-      ctx.stroke();
-
-      // scratches along the steel
-      ctx.strokeStyle = 'rgba(242, 240, 230, 0.16)';
-      ctx.lineWidth = 1;
-      for (var ni = 0; ni < 5; ni++) {
-        var nx = -270 + ni * 96;
-        var ny = 430 - ni * 14;
-        ctx.beginPath();
-        ctx.moveTo(nx, ny);
-        ctx.lineTo(nx + 28, ny - 10);
-        ctx.stroke();
-      }
-      for (var nj = 0; nj < 5; nj++) {
-        var mx = 270 - nj * 96;
-        var my = 430 - nj * 14;
-        ctx.beginPath();
-        ctx.moveTo(mx, my);
-        ctx.lineTo(mx - 28, my - 10);
-        ctx.stroke();
-      }
+      this.drawSentinelBlade(ctx, 132, 296, -352, 466, 46, 12, -1);
+      this.drawSentinelBlade(ctx, -132, 296, 352, 466, 46, 12, 1);
 
       // clasp at the crossing
       ctx.fillStyle = 'rgba(96, 96, 90, 0.98)';
@@ -1173,6 +1115,102 @@
       ctx.fillStyle = 'rgba(214, 208, 190, 0.3)';
       ctx.font = '7px Georgia, "Times New Roman", serif';
       T.draw.spaced(ctx, 'THE SENTINEL', 0, 28, 2.6, 'center');
+
+      ctx.restore();
+    },
+
+    drawSentinelBlade: function (ctx, hx, hy, tx, ty, w, teeth, side) {
+      var len = Math.hypot(tx - hx, ty - hy);
+      var ang = Math.atan2(ty - hy, tx - hx);
+
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(ang);
+      if (side < 0) ctx.scale(1, -1);
+
+      var grad = ctx.createLinearGradient(0, -w / 2, 0, w / 2);
+      grad.addColorStop(0, '#eae8de');
+      grad.addColorStop(0.4, '#d6d4ca');
+      grad.addColorStop(0.75, '#b8b8b0');
+      grad.addColorStop(1, '#9c9d96');
+
+      var e = w * 0.17;
+
+      ctx.beginPath();
+      ctx.moveTo(0, -w / 2);
+      ctx.lineTo(len * 0.42, -w * 0.36);
+      ctx.lineTo(len * 0.74, -w * 0.2);
+      ctx.lineTo(len * 0.94, -w * 0.06);
+      ctx.lineTo(len, 0);
+      ctx.lineTo(len * 0.975, w * 0.08);
+
+      for (var i = 0; i <= teeth; i++) {
+        var t = 0.975 - (0.975 - 0.1) * (i / teeth);
+        var edge = w * 0.46 - w * 0.34 * t + (i % 2 ? e : 0);
+        ctx.lineTo(len * t, edge);
+      }
+
+      ctx.lineTo(0, w * 0.46);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(28, 30, 28, 0.9)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // dark spine along the back edge
+      ctx.strokeStyle = 'rgba(52, 54, 52, 0.5)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(len * 0.02, -w * 0.44);
+      ctx.lineTo(len * 0.4, -w * 0.32);
+      ctx.lineTo(len * 0.72, -w * 0.17);
+      ctx.lineTo(len * 0.92, -w * 0.04);
+      ctx.stroke();
+
+      // bright serrated edge
+      ctx.strokeStyle = 'rgba(255, 255, 252, 0.62)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (var j = 0; j <= teeth; j++) {
+        var tt = 0.975 - (0.975 - 0.1) * (j / teeth);
+        var py = w * 0.46 - w * 0.34 * tt + (j % 2 ? e : 0);
+        if (j === 0) ctx.moveTo(len * tt, py);
+        else ctx.lineTo(len * tt, py);
+      }
+      ctx.stroke();
+
+      // fuller
+      ctx.strokeStyle = 'rgba(96, 98, 94, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(len * 0.1, w * 0.02);
+      ctx.lineTo(len * 0.86, w * 0.04);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(252, 252, 246, 0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(len * 0.1, -w * 0.3);
+      ctx.lineTo(len * 0.9, -w * 0.09);
+      ctx.stroke();
+
+      // cold glint at the point
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(len * 0.9, -w * 0.09);
+      ctx.lineTo(len * 0.976, -w * 0.01);
+      ctx.stroke();
+
+      // old stains near the hilt
+      ctx.fillStyle = 'rgba(48, 34, 28, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(len * 0.11, w * 0.06, len * 0.04, w * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(len * 0.19, -w * 0.04, len * 0.028, w * 0.06, 0, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.restore();
     },

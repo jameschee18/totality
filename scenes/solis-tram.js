@@ -11,10 +11,15 @@
     this.rideCaption = '';
     this.lastSight = -1;
     this.arriving = false;
+    this.sway = null;
+    this.swayDone = false;
   };
 
   scene.updateTram = function (dt) {
     this.rideT += dt;
+
+    if (!this.swayDone && !this.arriving && this.rideT > 4.6) this.startSway();
+    if (this.sway) this.updateSway(dt);
 
     var times = [0.8, 3.4, 6.0, 8.6];
     var sights = T.data.solis.tram.sights;
@@ -29,12 +34,49 @@
 
     if (this.rideT > 11.6 && !this.arriving) {
       this.arriving = true;
+      this.sway = null;
+      this.swayDone = true;
       this.rideCaption = T.data.solis.tram.arrival;
       T.audio.bell(523.25, { dur: 2.2, gain: 0.045, pan: 0 });
     }
 
     if (this.rideT > 14.6) {
       T.go('registry');
+    }
+  };
+
+  scene.startSway = function () {
+    this.sway = { t: 0, pos: 0.78, hold: 0 };
+    this.rideCaption = 'The tram leans. You shift your weight.';
+  };
+
+  scene.updateSway = function (dt) {
+    var s = this.sway;
+    s.t += dt;
+
+    var dir = 0;
+    if (T.input.isDown('KeyA') || T.input.isDown('ArrowLeft')) dir -= 1;
+    if (T.input.isDown('KeyD') || T.input.isDown('ArrowRight')) dir += 1;
+    if (!dir && T.input.pointerDown) dir = T.input.clickX < T.W / 2 ? -1 : 1;
+
+    s.pos += (dir * 1.35 + 0.18 + Math.sin(s.t * 1.5) * 0.82) * dt;
+    s.pos = Math.max(-1, Math.min(1, s.pos));
+
+    if (Math.abs(s.pos) < 0.28) {
+      s.hold += dt;
+    } else {
+      s.hold = Math.max(0, s.hold - dt * 1.4);
+    }
+
+    if (s.hold > 1.1) {
+      this.sway = null;
+      this.swayDone = true;
+      this.rideCaption = 'You keep your feet.';
+      T.audio.tick(0.02);
+    } else if (s.t > 4.2) {
+      this.sway = null;
+      this.swayDone = true;
+      this.rideCaption = 'You catch the strap.';
     }
   };
 
@@ -77,9 +119,62 @@
     ctx.fill();
 
     this.drawTramInterior(ctx);
+    if (this.sway) this.drawSway(ctx);
     this.drawTramCaption(ctx);
     T.hud.drawWall(ctx, true);
     T.draw.vignette(ctx, 0.7);
+  };
+
+  scene.drawSway = function (ctx) {
+    var s = this.sway;
+    var x = 350;
+    var y = 390;
+    var w = 260;
+    var h = 64;
+    var mid = x + w / 2;
+
+    ctx.save();
+    T.draw.roundRect(ctx, x, y, w, h, 3);
+    ctx.fillStyle = 'rgba(8, 10, 13, 0.88)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(201, 164, 88, 0.34)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(238, 230, 208, 0.68)';
+    ctx.font = '7px Georgia, "Times New Roman", serif';
+    T.draw.spaced(ctx, 'BRACE', x + 16, y + 18, 2, 'left');
+
+    ctx.fillStyle = 'rgba(232, 224, 202, 0.5)';
+    ctx.font = '7px Georgia, "Times New Roman", serif';
+    T.draw.spaced(ctx, 'A / D  ·  HOLD CLICK', x + w - 16, y + 18, 1.4, 'right');
+
+    // track
+    ctx.strokeStyle = 'rgba(238, 230, 208, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 24, y + 43);
+    ctx.lineTo(x + w - 24, y + 43);
+    ctx.stroke();
+
+    // centre zone
+    ctx.fillStyle = 'rgba(201, 164, 88, ' + (0.1 + Math.min(1, s.hold / 1.15) * 0.18) + ')';
+    ctx.fillRect(mid - 24, y + 38, 48, 10);
+    ctx.strokeStyle = 'rgba(201, 164, 88, 0.55)';
+    ctx.strokeRect(mid - 24.5, y + 37.5, 49, 11);
+
+    // marker
+    var mx = mid + s.pos * 100;
+    ctx.fillStyle = '#e2c47a';
+    ctx.beginPath();
+    ctx.arc(mx, y + 43, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226, 196, 122, 0.3)';
+    ctx.beginPath();
+    ctx.arc(mx, y + 43, 9, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
   };
 
   scene.drawPassingCity = function (ctx, x, y, w, h) {

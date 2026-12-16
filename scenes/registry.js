@@ -15,6 +15,12 @@
       this.stamping = false;
       this.stampT = 0;
       this.lastStamped = false;
+      this.target = { x: 620, y: 396, w: 160, h: 44 };
+      this.stamped = [];
+      this.missT = 0;
+      this.missX = 0;
+      this.missY = 0;
+      this.resetStamp();
       this.doneT = 0;
       this.doneIndex = 0;
       this.dim = 0;
@@ -27,8 +33,8 @@
         { t: 0.3, text: 'Stock did not reconcile.' },
         { t: 1.8, text: 'You initialized it anyway.' },
         { t: 3.0, eclipse: true },
-        { t: 4.0, text: 'At 11:04, the light went.' },
-        { t: 5.8, text: 'The chimes stopped.' },
+        { t: 4.0, text: 'At 11:04, the moon covered the sun.' },
+        { t: 5.8, text: 'The light went. The chimes stopped.' },
         { t: 7.2, text: 'The tracker dot went out.' },
         { t: 9.0, go: true }
       ];
@@ -90,6 +96,7 @@
           if (this.stampT > 0.55) {
             this.stamping = false;
             this.stampT = 0;
+            this.stamped[this.index] = true;
             if (this.index >= this.pages.length - 1) {
               this.lastStamped = true;
               this.phase = 'done';
@@ -97,13 +104,30 @@
               T.audio.thud(58, { gain: 0.12, dur: 0.7 });
             } else {
               this.index++;
+              this.resetStamp();
               T.audio.tick(0.025);
             }
           }
         } else if (!T.ui.open) {
-          if (T.input.consume('KeyE') || T.input.clicked) {
-            this.stamp();
+          var speed = 280 * dt;
+          if (T.input.isDown('KeyA') || T.input.isDown('ArrowLeft')) this.stampX -= speed;
+          if (T.input.isDown('KeyD') || T.input.isDown('ArrowRight')) this.stampX += speed;
+          if (T.input.isDown('KeyW') || T.input.isDown('ArrowUp')) this.stampY -= speed;
+          if (T.input.isDown('KeyS') || T.input.isDown('ArrowDown')) this.stampY += speed;
+          this.stampX = Math.max(440, Math.min(880, this.stampX));
+          this.stampY = Math.max(140, Math.min(450, this.stampY));
+
+          if (this.missT > 0) this.missT -= dt;
+
+          if (T.input.clicked) {
+            if (T.input.clickX >= 410 && T.input.clickX <= 910 &&
+                T.input.clickY >= 102 && T.input.clickY <= 472) {
+              this.stampX = T.input.clickX;
+              this.stampY = T.input.clickY;
+              if (this.onTarget()) this.tryStamp();
+            }
           }
+          if (T.input.consume('KeyE') || T.input.consume('Space')) this.tryStamp();
         }
         return;
       }
@@ -132,10 +156,33 @@
       }
     },
 
-    stamp: function () {
-      if (this.stamping) return;
+    resetStamp: function () {
+      this.stampX = 810;
+      this.stampY = 432;
+      this.missT = 0;
+    },
+
+    onTarget: function () {
+      var t = this.target;
+      return this.stampX > t.x + 5 && this.stampX < t.x + t.w - 5 &&
+             this.stampY > t.y + 5 && this.stampY < t.y + t.h - 5;
+    },
+
+    tryStamp: function () {
+      if (this.stamping || this.phase !== 'audit') return;
+
+      if (!this.onTarget()) {
+        this.missT = 0.7;
+        this.missX = this.stampX;
+        this.missY = this.stampY;
+        this.showCaption('The stamp misses the line.');
+        T.audio.tick(0.018);
+        return;
+      }
+
       this.stamping = true;
       this.stampT = 0;
+      this.missT = 0;
       T.audio.tick(0.04);
     },
 
@@ -373,20 +420,112 @@
       ctx.font = '8px Georgia, "Times New Roman", serif';
       T.draw.spaced(ctx, 'PAGE ' + (this.index + 1) + ' / ' + this.pages.length, x + 30, y + h - 24, 1.8, 'left');
 
-      if (this.stamping || (this.phase === 'done' && this.lastStamped)) {
-        this.drawStamp(ctx, x, y, w, h);
+      if (this.phase === 'audit') {
+        this.drawStampTarget(ctx);
+        if (this.missT > 0) this.drawMiss(ctx);
+      }
+
+      if (this.stamping || this.stamped[this.index] ||
+          (this.phase === 'done' && this.lastStamped)) {
+        var prog = this.phase === 'done' ? 1 : Math.min(1, this.stampT / 0.16);
+        this.drawStamp(ctx, this.target.x + this.target.w / 2,
+          this.target.y + this.target.h / 2, prog);
+      }
+
+      if (this.phase === 'audit' && !this.stamping) {
+        this.drawStampTool(ctx, this.stampX, this.stampY);
       }
 
       ctx.restore();
     },
 
-    drawStamp: function (ctx, x, y, w, h) {
-      var prog = this.phase === 'done' ? 1 : Math.min(1, this.stampT / 0.16);
+    drawStampTarget: function (ctx) {
+      var t = this.target;
+      var hot = this.onTarget();
+
+      ctx.save();
+      ctx.fillStyle = hot ? 'rgba(201, 168, 96, 0.08)' : 'rgba(46, 79, 140, 0.045)';
+      ctx.fillRect(t.x, t.y, t.w, t.h);
+
+      ctx.strokeStyle = hot ? 'rgba(201, 168, 96, 0.9)' : 'rgba(46, 79, 140, 0.48)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeRect(t.x + 0.5, t.y + 0.5, t.w - 1, t.h - 1);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = hot ? 'rgba(125, 96, 38, 0.9)' : 'rgba(46, 79, 140, 0.55)';
+      ctx.font = '7px Georgia, "Times New Roman", serif';
+      T.draw.spaced(ctx, 'INITIAL HERE', t.x + t.w / 2, t.y - 7, 1.6, 'center');
+      ctx.restore();
+    },
+
+    drawMiss: function (ctx) {
+      var a = Math.min(1, this.missT / 0.28) * 0.55;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#2e4f8c';
+      ctx.beginPath();
+      ctx.arc(this.missX, this.missY, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = a * 0.55;
+      ctx.beginPath();
+      ctx.arc(this.missX + 7, this.missY + 4, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    },
+
+    drawStampTool: function (ctx, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(5, 12, 28, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // handle
+      ctx.strokeStyle = '#725d34';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -38);
+      ctx.lineTo(0, -14);
+      ctx.stroke();
+      ctx.fillStyle = '#a98548';
+      T.draw.roundRect(ctx, -10, -44, 20, 12, 4);
+      ctx.fill();
+
+      // neck
+      ctx.fillStyle = '#5f4f2e';
+      ctx.fillRect(-3, -14, 6, 10);
+
+      // brass body
+      var body = ctx.createLinearGradient(-26, 0, 26, 0);
+      body.addColorStop(0, '#8f7138');
+      body.addColorStop(0.45, '#c6a258');
+      body.addColorStop(1, '#8b6c34');
+      ctx.fillStyle = body;
+      T.draw.roundRect(ctx, -25, -5, 50, 17, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(74, 56, 26, 0.65)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // ink pad edge
+      ctx.fillStyle = '#2e4f8c';
+      ctx.fillRect(-22, 10, 44, 5);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.fillRect(-22, 10, 44, 1);
+
+      ctx.restore();
+    },
+
+    drawStamp: function (ctx, cx, cy, prog) {
       var scale = 1 + (1 - prog) * 0.5;
       var alpha = 0.82 * prog;
 
       ctx.save();
-      ctx.translate(x + w - 84, y + h - 46);
+      ctx.translate(cx, cy);
       ctx.rotate(-0.09);
       ctx.scale(scale, scale);
       ctx.globalAlpha = alpha;
@@ -453,8 +592,8 @@
       if (this.phase === 'audit' && !this.stamping) {
         ctx.save();
         ctx.fillStyle = 'rgba(226, 216, 192, 0.6)';
-        ctx.font = '9px Georgia, "Times New Roman", serif';
-        T.draw.spaced(ctx, 'E / CLICK  —  INITIAL', 480, 508, 2, 'center');
+        ctx.font = '8px Georgia, "Times New Roman", serif';
+        T.draw.spaced(ctx, 'WASD / ARROWS  —  MOVE STAMP      E / SPACE / CLICK  —  PRESS', 480, 508, 1.4, 'center');
         ctx.restore();
       }
     },

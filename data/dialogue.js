@@ -78,8 +78,8 @@
       'You initialized it anyway.'
     ],
     eclipse: [
-      'At 11:04, the light went.',
-      'The chimes stopped.',
+      'At 11:04, the moon covered the sun. Totality.',
+      'The light went. The chimes stopped.',
       'The tracker dot went out.'
     ]
   };
@@ -155,7 +155,7 @@
   T.data.eclipse = {
     intro: [
       'The Registry releases everyone to the terraces.',
-      'Faces tilt up behind smoked glass. The satellites are blind while the sky stays dark.',
+      'The moon sits in the sun. Behind smoked glass, faces tilt up.',
       'No one moves. As if the Registry could still see them.'
     ],
     couldNot: 'It could not.',

@@ -35,8 +35,12 @@
       this.shownShort = false;
       this.shownRaise = false;
       this.bladeSound = false;
+      this.impactSound = false;
       this.john = new T.Player(168, 466);
       this.john.speed = 0;
+      this.johnX = 286;
+      this.johnY = 0;
+      this.johnLean = 0;
 
       T.audio.drone(true);
       this.showCaption(T.data.count.intro);
@@ -169,14 +173,49 @@
 
     updateChaos: function (dt) {
       this.chaosT += dt;
-      this.john.x = 168 + Math.min(1, this.chaosT / 1.1) * 300;
+      var t = this.chaosT;
+
+      if (t < 0.72) {
+        this.johnX = 286 + (t / 0.72) * 318;
+        this.johnY = 0;
+        this.johnLean = 0.1 + (t / 0.72) * 0.1;
+      } else if (t < 0.96) {
+        var k = (t - 0.72) / 0.24;
+        this.johnX = 604 + k * 46;
+        this.johnY = -Math.sin(k * Math.PI) * 30;
+        this.johnLean = 0.22;
+      } else if (t < 1.34) {
+        this.johnX = 642;
+        this.johnY = -26;
+        this.johnLean = 0.3;
+      } else if (t < 1.7) {
+        var r = (t - 1.34) / 0.36;
+        this.johnX = 642 - r * 6;
+        this.johnY = -26 + r * 26;
+        this.johnLean = 0.3 - r * 0.16;
+      } else if (t < 2.3) {
+        var r2 = (t - 1.7) / 0.6;
+        this.johnX = 636 - r2 * 12;
+        this.johnY = 0;
+        this.johnLean = 0.14;
+      } else {
+        this.johnX = 624 + Math.sin((t - 2.3) * 2.6) * 1.3;
+        this.johnY = 0;
+        this.johnLean = 0.12 + Math.sin(t * 1.7) * 0.02;
+      }
+
+      if (t > 0.96 && !this.impactSound) {
+        this.impactSound = true;
+        T.audio.thud(58, { gain: 0.2, dur: 0.5 });
+        T.audio.noise(0.28, 0.1, 2400, 'bandpass');
+      }
 
       var events = [
-        { t: 0.6, text: T.data.count.chaos[0] },
-        { t: 1.6, text: T.data.count.chaos[1] },
-        { t: 2.5, text: T.data.count.chaos[1] },
+        { t: 1.0, text: T.data.count.chaos[0] },
+        { t: 1.8, text: T.data.count.chaos[1] },
+        { t: 2.6, text: T.data.count.chaos[1] },
         { t: 3.4, text: T.data.count.chaos[1] },
-        { t: 4.2, text: T.data.count.chaos[2] }
+        { t: 4.3, text: T.data.count.chaos[2] }
       ];
 
       while (this.chaosIndex < events.length && this.chaosT >= events[this.chaosIndex].t) {
@@ -185,7 +224,7 @@
         this.chaosIndex++;
       }
 
-      if (this.chaosT > 4.6 && !this.bladeSound) {
+      if (this.chaosT > 4.55 && !this.bladeSound) {
         this.bladeSound = true;
         T.audio.blade();
       }
@@ -209,6 +248,9 @@
       var shakeY = 0;
       if (this.phase === 'chaos' && this.chaosT < 4.4) {
         var amp = 7 * (1 - this.chaosT / 4.4);
+        if (this.chaosT > 0.94 && this.chaosT < 1.24) {
+          amp += 10 * (1 - (this.chaosT - 0.94) / 0.3);
+        }
         shakeX = (Math.random() * 2 - 1) * amp;
         shakeY = (Math.random() * 2 - 1) * amp;
       }
@@ -221,11 +263,13 @@
       this.drawGirl(ctx);
       this.drawWardens(ctx);
 
-      if (this.phase !== 'final') this.john.draw(ctx);
+      if (this.phase !== 'final') this.drawJohnAttack(ctx);
 
-      if (this.phase === 'chaos' && this.chaosT > 0.4) {
+      if (this.phase === 'chaos' && this.chaosT > 0.94) {
         this.drawCrack(ctx);
       }
+
+      if (this.phase === 'chaos') this.drawBladeCut(ctx);
 
       T.atmos.drawHaze(ctx, this.haze, 'rgba(184, 158, 80, 1)');
 
@@ -239,8 +283,8 @@
       this.drawHud(ctx);
       T.draw.vignette(ctx, 0.9);
 
-      if (this.phase === 'chaos' && this.chaosT > 4.2) {
-        var a = Math.min(0.94, (this.chaosT - 4.2) * 0.6);
+      if (this.phase === 'chaos' && this.chaosT > 4.85) {
+        var a = Math.min(0.94, (this.chaosT - 4.85) * 0.6);
         ctx.save();
         ctx.fillStyle = 'rgba(2, 2, 3, ' + a + ')';
         ctx.fillRect(0, 0, W, H);
@@ -258,6 +302,143 @@
         ctx.fillText(T.data.count.final, W / 2, 270);
         ctx.restore();
       }
+    },
+
+    drawJohnAttack: function (ctx) {
+      var t = this.chaosT;
+      var alpha = 1;
+      if (t > 4.6) alpha = Math.max(0, 1 - (t - 4.6) / 0.55);
+      if (alpha <= 0) return;
+
+      var punch = 0;
+      if (t > 0.82 && t < 1.52) {
+        punch = Math.min(1, (t - 0.82) / 0.13);
+        if (t > 1.36) punch *= Math.max(0, 1 - (t - 1.36) / 0.16);
+      }
+
+      var fall = t > 4.55 ? t - 4.55 : 0;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(this.johnX, 466 + this.johnY);
+      if (fall > 0) {
+        ctx.translate(0, fall * 10);
+        ctx.rotate(fall * 0.85);
+      }
+
+      if (t < 1.5) {
+        var fade = t < 0.96 ? 1 : Math.max(0, 1 - (t - 0.96) / 0.54);
+        ctx.strokeStyle = 'rgba(226, 210, 168, ' + (0.22 * fade) + ')';
+        ctx.lineWidth = 1;
+        for (var s = 0; s < 4; s++) {
+          var sy = -12 - s * 9;
+          ctx.beginPath();
+          ctx.moveTo(-16 - s * 3, sy);
+          ctx.lineTo(-32 - s * 12, sy);
+          ctx.stroke();
+        }
+      }
+
+      // warm rim so the figure reads against the dark yard
+      var rim = ctx.createRadialGradient(0, -30, 4, 0, -30, 62);
+      rim.addColorStop(0, 'rgba(226, 198, 128, ' + (0.16 * alpha) + ')');
+      rim.addColorStop(1, 'rgba(226, 198, 128, 0)');
+      ctx.fillStyle = rim;
+      ctx.beginPath();
+      ctx.arc(0, -30, 62, 0, Math.PI * 2);
+      ctx.fill();
+
+      this.john.x = 0;
+      this.john.y = 0;
+      this.john.moving = t < 1.25;
+      this.john.walk = t * 21;
+      this.john.draw(ctx);
+
+      if (punch > 0.02) {
+        var ax = 2;
+        var ay = -33;
+        var bx = ax + punch * 14;
+        var by = ay - punch * 14;
+        var fx = ax + punch * 34;
+        var fy = ay - punch * 33;
+
+        ctx.strokeStyle = '#2c313a';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#d9c3a7';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(fx, fy);
+        ctx.stroke();
+
+        ctx.fillStyle = '#c9a44c';
+        ctx.beginPath();
+        ctx.arc(bx + (fx - bx) * 0.62, by + (fy - by) * 0.62, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#d9c3a7';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 5.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(128, 102, 78, 0.45)';
+        ctx.beginPath();
+        ctx.arc(fx + 1.4, fy + 1.6, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (t > 0.96 && t < 1.4) {
+          var flash = Math.max(0, 1 - (t - 0.96) / 0.26);
+          var burst = ctx.createRadialGradient(fx, fy, 1, fx, fy, 34);
+          burst.addColorStop(0, 'rgba(255, 250, 232, ' + (0.55 * flash) + ')');
+          burst.addColorStop(0.5, 'rgba(255, 236, 190, ' + (0.2 * flash) + ')');
+          burst.addColorStop(1, 'rgba(255, 236, 190, 0)');
+          ctx.fillStyle = burst;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 34, 0, Math.PI * 2);
+          ctx.fill();
+
+          var b = Math.min(1, (t - 0.96) / 0.1) * Math.max(0, 1 - (t - 1.14) / 0.2);
+          ctx.strokeStyle = 'rgba(255, 250, 230, ' + (0.72 * b) + ')';
+          ctx.lineWidth = 1.4;
+          for (var q = 0; q < 7; q++) {
+            var ang = -1.0 + q * 0.32;
+            ctx.beginPath();
+            ctx.moveTo(fx + Math.cos(ang) * 5, fy + Math.sin(ang) * 5);
+            ctx.lineTo(fx + Math.cos(ang) * (11 + (q % 3) * 6), fy + Math.sin(ang) * (11 + (q % 3) * 6));
+            ctx.stroke();
+          }
+        }
+      }
+
+      ctx.restore();
+    },
+
+    drawBladeCut: function (ctx) {
+      var t = this.chaosT;
+      if (t < 4.55) return;
+      var a = Math.max(0, 1 - (t - 4.55) / 0.5);
+      if (a <= 0) return;
+
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(588, 366);
+      ctx.quadraticCurveTo(634, 412, 692, 474);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 252, 240, 0.92)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(584, 362);
+      ctx.quadraticCurveTo(632, 408, 690, 470);
+      ctx.stroke();
+      ctx.restore();
     },
 
     drawSchool: function (ctx) {
@@ -523,12 +704,16 @@
     },
 
     drawWardens: function (ctx) {
-      this.drawWarden(ctx, 512, 456, 1, false);
-      this.drawWarden(ctx, 694, 448, 1.15, this.t > 5.6 && this.phase === 'count' || this.phase === 'choice' || this.phase === 'speak' || this.phase === 'break');
-      this.drawWarden(ctx, 830, 462, 0.95, false);
+      var sergeant = (this.t > 5.6 && this.phase === 'count') ||
+        this.phase === 'choice' || this.phase === 'speak' ||
+        this.phase === 'break' || this.phase === 'chaos';
+      var cracked = this.phase === 'chaos' && this.chaosT > 0.96;
+      this.drawWarden(ctx, 512, 456, 1, false, false);
+      this.drawWarden(ctx, 694, 448, 1.15, sergeant, cracked);
+      this.drawWarden(ctx, 830, 462, 0.95, false, false);
     },
 
-    drawWarden: function (ctx, x, y, scale, raised) {
+    drawWarden: function (ctx, x, y, scale, raised, cracked) {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
@@ -592,35 +777,89 @@
         ctx.restore();
       }
 
+      if (cracked) {
+        var k = Math.min(1, (this.chaosT - 0.96) / 0.18);
+        ctx.strokeStyle = 'rgba(12, 10, 7, 0.9)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-11, -71);
+        ctx.lineTo(-4, -64);
+        ctx.lineTo(-9, -57);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(240, 236, 222, 0.85)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-12, -72);
+        ctx.lineTo(-5, -65);
+        ctx.lineTo(-10, -58);
+        ctx.lineTo(-3, -52);
+        ctx.stroke();
+        for (var c = 0; c < 5; c++) {
+          var ca = c * 1.3 + 0.3;
+          ctx.beginPath();
+          ctx.moveTo(-6, -64);
+          ctx.lineTo(-6 + Math.cos(ca) * 8 * k, -64 + Math.sin(ca) * 8 * k);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(240, 236, 222, ' + (0.5 * k) + ')';
+        ctx.beginPath();
+        ctx.arc(-9, -60, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.restore();
     },
 
     bladeShape: function (ctx, x, y, len) {
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + len, y - 2);
-      for (var i = 0; i < 7; i++) {
-        var t = i / 7;
-        ctx.lineTo(x + len - t * len, y + ((i % 2 === 0) ? 4 : 1));
+      ctx.moveTo(x, y - 6);
+      ctx.lineTo(x + len * 0.86, y - 3);
+      ctx.lineTo(x + len, y);
+      ctx.lineTo(x + len * 0.9, y + 2);
+      for (var i = 1; i <= 8; i++) {
+        var t = i / 8;
+        ctx.lineTo(x + len * (0.9 - t * 0.82), y + 2 + (i % 2 ? 5 : 1));
       }
+      ctx.lineTo(x, y + 4);
       ctx.closePath();
       ctx.fill();
     },
 
     drawCrack: function (ctx) {
+      var age = this.chaosT - 0.96;
+      if (age < 0) return;
+      var k = Math.min(1, age / 0.16);
+      var settle = Math.max(0, 1 - age / 0.7);
+
       ctx.save();
-      ctx.strokeStyle = 'rgba(240, 238, 226, 0.9)';
+      ctx.strokeStyle = 'rgba(240, 238, 226, ' + (0.55 + 0.35 * settle) + ')';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(678, 372);
-      ctx.lineTo(688, 384);
-      ctx.lineTo(682, 392);
-      ctx.lineTo(694, 404);
-      ctx.lineTo(688, 414);
+      ctx.moveTo(688, 366);
+      ctx.lineTo(688 + 7 * k, 366 + 8 * k);
+      ctx.lineTo(688 + 3 * k, 366 + 17 * k);
+      ctx.lineTo(688 + 12 * k, 366 + 27 * k);
+      ctx.lineTo(688 + 6 * k, 366 + 38 * k);
       ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(14, 12, 8, ' + (0.7 * k) + ')';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(688, 384);
-      ctx.lineTo(700, 380);
+      ctx.moveTo(688, 366);
+      ctx.lineTo(688 + 6 * k, 366 + 9 * k);
+      ctx.lineTo(688 + 2 * k, 366 + 18 * k);
+      ctx.lineTo(688 + 11 * k, 366 + 26 * k);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(240, 238, 226, ' + (0.45 * k) + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(690, 372);
+      ctx.lineTo(701, 368);
+      ctx.moveTo(691, 382);
+      ctx.lineTo(703, 382);
+      ctx.moveTo(690, 392);
+      ctx.lineTo(700, 398);
       ctx.stroke();
       ctx.restore();
     },
